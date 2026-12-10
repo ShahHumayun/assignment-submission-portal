@@ -63,20 +63,27 @@ pipeline {
         }
 
         stage('Generate Report') {
-            steps {
-                withEnv([
-                    'GITHUB_REPOSITORY=ShahHumayun/assignment-submission-portal',
-                    "GITHUB_REF_NAME=${env.GIT_BRANCH ? env.GIT_BRANCH.replaceFirst('^origin/', '') : 'main'}",
-                    "GITHUB_SHA=${env.GIT_COMMIT ?: 'unknown'}",
-                    "GITHUB_RUN_ID=${env.BUILD_TAG}",
-                    "GITHUB_RUN_NUMBER=${env.BUILD_NUMBER}"
-                ]) {
-                    sh 'node scripts/build-report.mjs'
-                }
-
-                sh 'node scripts/job-summary.mjs'
-            }
+    steps {
+        script {
+            env.GIT_COMMIT = sh(
+                returnStdout: true,
+                script: 'git rev-parse HEAD'
+            ).trim()
         }
+
+        withEnv([
+            'GITHUB_REPOSITORY=ShahHumayun/assignment-submission-portal',
+            "GITHUB_REF_NAME=${env.GIT_BRANCH ? env.GIT_BRANCH.replaceFirst('^origin/', '') : 'main'}",
+            "GITHUB_SHA=${env.GIT_COMMIT}",
+            "GITHUB_RUN_ID=${env.BUILD_TAG}",
+            "GITHUB_RUN_NUMBER=${env.BUILD_NUMBER}"
+        ]) {
+            sh 'node scripts/build-report.mjs'
+        }
+
+        sh 'node scripts/job-summary.mjs'
+    }
+}
 
         stage('Archive Artifacts') {
             steps {
